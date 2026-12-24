@@ -85,7 +85,7 @@ function renderProducts(products) {
             <span class="product-price">S$${parseFloat(p.unitPrice).toFixed(2)}</span>
             <span class="product-stock ${stockClass}">${stockLabel}</span>
           </div>
-          <button class="btn-review" onclick="goToReview(${p.id}, '${encodeURIComponent(p.name)}')">
+          <button class="btn-review" onclick="goToReview(${p.id})">
             ✍️ Write a Review
           </button>
         </div>
@@ -113,9 +113,10 @@ function filterProducts() {
   renderProducts(filtered);
 }
 
-function goToReview(productId, productName) {
+function goToReview(productId) {
+  const product = allProducts.find((item) => item.id === productId);
   localStorage.setItem("selectedProductId", productId);
-  localStorage.setItem("selectedProductName", decodeURIComponent(productName));
+  localStorage.setItem("selectedProductName", product.name);
   window.location.href = "/review/create";
 }
 

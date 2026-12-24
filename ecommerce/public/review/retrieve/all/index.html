@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Reviews – HydroMax Shop</title>
+  <link rel="stylesheet" href="/product/retrieve/style.css">
+  <link rel="stylesheet" href="/review/style.css">
+  <script defer src="/review/common.js"></script>
+  <script defer src="/review/retrieve/all/script.js"></script>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-brand"><span class="nav-icon" aria-hidden="true">💧</span> HydroMax Shop</div>
+    <div class="nav-links">
+      <span class="nav-welcome">Welcome, <strong id="navUsername">User</strong></span>
+      <a class="nav-link" href="/product/retrieve/">Products</a>
+      <a class="nav-link" href="/review/retrieve/all/">My Reviews</a>
+      <a class="nav-link" href="/review/create/">Write a Review</a>
+      <button type="button" class="btn-logout" id="logout">Logout</button>
+    </div>
+  </nav>
+  <header class="page-header"><div class="review-width"><h1>My Reviews</h1></div></header>
+  <main class="main-content">
+    <div class="review-width">
+      <p id="message" class="message hidden" role="status"></p>
+      <div id="reviews" class="review-list"></div>
+    </div>
+  </main>
+  <footer class="footer">© 2025 HydroMax Shop · ST0525 Database Systems CA1</footer>
+</body>
+</html>

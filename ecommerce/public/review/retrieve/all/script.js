@@ -1,11 +1,22 @@
-// TODO: Implement the necessary code to retrieve and
-// display all reviews for a product, along with their comments.
-document.addEventListener("DOMContentLoaded", () => {
-    const token = localStorage.getItem("token");
-    if (!token) {
-        window.location.href = "/auth/login";
-        return;
+startReviewPage(async () => {
+  const { reviews } = await apiRequest("/api/review/retrieve/all");
+  if (!reviews.length) {
+    showMessage("You have no reviews yet. Choose Write a Review to get started.");
+    return;
+  }
+  const list = document.getElementById("reviews");
+  for (const review of reviews) {
+    const card = reviewCard(review);
+    const actions = document.createElement("div");
+    actions.className = "review-actions";
+    for (const label of ["Update", "Delete"]) {
+      const link = document.createElement("a");
+      link.className = "btn-review";
+      link.textContent = label;
+      link.href = "/review/" + label.toLowerCase() + "/?id=" + encodeURIComponent(review.id);
+      actions.append(link);
     }
-    const username = localStorage.getItem("username") || "User";
-    document.getElementById("navUsername").textContent = username;
+    card.append(actions);
+    list.append(card);
+  }
 });
