@@ -73,20 +73,27 @@ function reviewCard(review) {
   return card;
 }
 
-function enableReviewForm(submit) {
+function enableReviewForm(submit, canSubmit = () => true) {
   const form = document.getElementById("reviewForm");
   const button = form.querySelector("button[type=submit]");
+  function refreshButton() {
+    button.disabled = form.inert || !canSubmit();
+  }
+  form.addEventListener("input", refreshButton);
+  refreshButton();
   form.hidden = false;
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (button.disabled) return;
-    button.disabled = true;
+    form.inert = true;
+    refreshButton();
     try {
       await submit();
     } catch (err) {
       showMessage(err.message, "error");
     } finally {
-      button.disabled = false;
+      form.inert = false;
+      refreshButton();
     }
   });
 }

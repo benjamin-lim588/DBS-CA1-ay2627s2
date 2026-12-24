@@ -25,6 +25,7 @@
 .review-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 4px; }
 .review-actions a { color: #0f4c75; }
 .review-actions .btn-review { width: auto; padding: 10px 18px; color: white; text-decoration: none; }
+.review-actions .btn-review:disabled { opacity: 0.6; cursor: default; transform: none; }
 .message.info { background: #e8f4fd; color: #0f4c75; }
 .message.success { background: #e2f4eb; color: #175638; }
 @media (max-width: 760px) {

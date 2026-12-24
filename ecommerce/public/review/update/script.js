@@ -4,11 +4,18 @@ startReviewPage(async () => {
   document.getElementById("reviewId").textContent = "Review #" + review.id;
   document.getElementById("rating").value = review.rating;
   document.getElementById("reviewText").value = review.reviewText;
+  function hasChanges() {
+    const { rating, reviewText } = readReviewFields();
+    return rating !== review.rating || reviewText !== review.reviewText;
+  }
+
   enableReviewForm(async () => {
+    const changes = readReviewFields();
     const data = await apiRequest("/api/review/update", "PUT", {
       reviewId: review.id,
-      ...readReviewFields(),
+      ...changes,
     });
+    Object.assign(review, changes);
     showMessage(data.message, "success");
-  });
+  }, hasChanges);
 });
