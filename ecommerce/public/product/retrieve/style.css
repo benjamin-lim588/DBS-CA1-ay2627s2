@@ -319,3 +319,52 @@ body {
 
 .no-results-icon { font-size: 3rem; margin-bottom: 12px; }
 .no-results h3 { font-size: 1.1rem; margin-bottom: 6px; color: #555; }
+
+.view-product, #productDetail > a { color: #155a89; font-weight: 600; }
+.view-product { margin-bottom: 14px; }
+#productInfo { margin: 18px 0 28px; color: #485562; }
+#productDetail { max-width: 52rem; margin-inline: auto; }
+.discussion {
+  margin-top: 16px;
+  padding: clamp(16px, 3vw, 28px);
+  background: white;
+  border: 1px solid #d6e2e9;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.discussion-meta { color: #485562; font-size: .9rem; }
+.discussion h4 { margin-top: 20px; }
+.user-text { white-space: pre-wrap; margin: 8px 0; line-height: 1.5; }
+.thread, .thread ul { list-style: none; padding: 0; }
+.thread li { margin-block: 14px; }
+.thread ul { border-left: 2px solid #d6e2e9; padding-inline-start: clamp(10px, 2vw, 22px); }
+.thread ul ul ul ul { padding-inline-start: 4px; }
+.discussion form { margin-top: 12px; }
+.discussion label { display: block; font-weight: 600; }
+.discussion textarea {
+  display: block;
+  width: 100%;
+  margin: 6px 0;
+  padding: 8px;
+  border: 1px solid #889eac;
+  border-radius: 6px;
+  resize: vertical;
+  font: inherit;
+}
+.discussion button {
+  padding: 6px 12px;
+  margin: 2px 6px 2px 0;
+  color: #155a89;
+  background: #f0f7ff;
+  border: 1px solid #b5cddd;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.discussion button[type=submit] { background: #155a89; color: white; }
+.feedback { margin-block: 8px; }
+.feedback.success { color: #126042; }
+.feedback.error { color: #93253a; }
+@media (max-width: 600px) {
+  .navbar { height: auto; padding: 10px 16px; flex-wrap: wrap; gap: 8px; }
+  .nav-links { flex-wrap: wrap; gap: 6px; }
+}

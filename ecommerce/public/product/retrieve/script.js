@@ -1,96 +1,79 @@
 let allProducts = [];
 
-document.addEventListener("DOMContentLoaded", () => {
-  const username = localStorage.getItem("username") || "User";
-  document.getElementById("navUsername").textContent = username;
-
-  const token = localStorage.getItem("token");
-  if (!token) {
-    window.location.href = "/auth/login";
+startReviewPage(async () => {
+  const id = new URLSearchParams(window.location.search).get("id");
+  if (id !== null) {
+    document.getElementById("catalog").hidden = true;
+    document.getElementById("productDetail").hidden = false;
+    document.getElementById("pageTitle").textContent = "Product details";
+    document.getElementById("pageDescription").textContent = "";
+    if (!/^[1-9]\d*$/.test(id)) throw new Error("Invalid product ID.");
+    await loadProduct(id);
     return;
   }
-  loadProducts();
+  try {
+    const { products } = await apiRequest("/api/product/retrieve/all");
+    allProducts = products;
+    filterProducts();
+  } catch (err) {
+    document.getElementById("productGrid").replaceChildren();
+    document.getElementById("productCount").textContent = "Products unavailable";
+    throw err;
+  }
 });
 
-// =============================================================
-// TODO: Implement this function to create a comment
-// This function should:
-// 1. Read the review ID and comment text from the form
-// 2. Send a POST request to /api/comment/create
-// 3. Display a success or error message
-// =============================================================
-function createComment(reviewId) {
-  // TODO: Students to implement this function
+async function loadProduct(id) {
+  const { product, reviews } = await apiRequest("/api/product/retrieve/" + encodeURIComponent(id));
+  document.title = product.name + " – HydroMax Shop";
+  document.getElementById("pageTitle").textContent = product.name;
+  document.getElementById("pageDescription").textContent = product.description;
+  document.getElementById("productInfo").textContent = [
+    product.productType, product.country, formatPrice(product.unitPrice), stockLabel(product.stockQuantity),
+  ].filter(Boolean).join(" · ");
+  const list = document.getElementById("reviews");
+  if (!reviews.length) list.textContent = "No reviews yet.";
+  await Promise.all(reviews.map((review) => displayReview(list, review)));
 }
 
-// =============================================================
-// TODO: Implement this function to delete a comment
-// This function should:
-// 1. Read the comment ID from the form
-// 2. Send a DELETE request to /api/comment/delete
-// 3. Display a success or error message
-// =============================================================
-function deleteComment(commentId) {
-  // TODO: Students to implement this function
+function formatPrice(price) {
+  return "S$" + Number(price).toFixed(2);
 }
 
-async function loadProducts() {
-  const token = localStorage.getItem("token");
-  try {
-    const res = await fetch("/api/product/retrieve/all", {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    const data = await res.json();
-    if (data.success) {
-      allProducts = data.products;
-      renderProducts(allProducts);
-    } else {
-      showError(data.message);
-    }
-  } catch (err) {
-    showError("Failed to load products. Please try again.");
-  }
+function stockLabel(quantity) {
+  return Number(quantity) === 0 ? "Out of Stock" : quantity + " in stock";
 }
 
 function renderProducts(products) {
   const grid = document.getElementById("productGrid");
-  const countEl = document.getElementById("productCount");
-
-  countEl.textContent = `Showing ${products.length} product${products.length !== 1 ? "s" : ""}`;
-
-  if (products.length === 0) {
-    grid.innerHTML = `
-      <div class="no-results">
-        <div class="no-results-icon">🔍</div>
-        <h3>No products found</h3>
-        <p>Try adjusting your search or filter.</p>
-      </div>`;
+  document.getElementById("productCount").textContent =
+    `Showing ${products.length} product${products.length !== 1 ? "s" : ""}`;
+  grid.replaceChildren();
+  if (!products.length) {
+    const empty = document.createElement("p");
+    empty.className = "no-results";
+    empty.textContent = "No products found. Try adjusting your search or filter.";
+    grid.append(empty);
     return;
   }
-
-  grid.innerHTML = products.map((p) => {
-    const stockClass = p.stockQuantity === 0 ? "out" : p.stockQuantity < 20 ? "low" : "";
-    const stockLabel = p.stockQuantity === 0 ? "Out of Stock" : `${p.stockQuantity} in stock`;
-    return `
-      <div class="product-card">
-        <div class="product-image-wrapper">
-          <div class="product-image-placeholder">🍶</div>
-          <span class="product-type-badge">${p.productType || "Bottle"}</span>
-        </div>
-        <div class="product-body">
-          <div class="product-name">${p.name}</div>
-          <div class="product-description">${p.description || "No description available."}</div>
-          <div class="product-country">🌏 Made in ${p.country || "N/A"}</div>
-          <div class="product-meta">
-            <span class="product-price">S$${parseFloat(p.unitPrice).toFixed(2)}</span>
-            <span class="product-stock ${stockClass}">${stockLabel}</span>
-          </div>
-          <button class="btn-review" onclick="goToReview(${p.id})">
-            ✍️ Write a Review
-          </button>
-        </div>
-      </div>`;
-  }).join("");
+  const template = document.getElementById("productCard");
+  for (const product of products) {
+    const card = template.content.cloneNode(true);
+    card.querySelector(".product-type-badge").textContent = product.productType || "Bottle";
+    card.querySelector(".product-name").textContent = product.name;
+    card.querySelector(".product-description").textContent = product.description || "No description available.";
+    card.querySelector(".product-country").textContent = "🌏 Made in " + (product.country || "N/A");
+    card.querySelector(".product-price").textContent = formatPrice(product.unitPrice);
+    const stock = card.querySelector(".product-stock");
+    stock.textContent = stockLabel(product.stockQuantity);
+    if (product.stockQuantity < 20) stock.classList.add(Number(product.stockQuantity) === 0 ? "out" : "low");
+    card.querySelector(".view-product").href = "/product/retrieve/?id=" + encodeURIComponent(product.id);
+    card.querySelector(".btn-review").addEventListener("click", () => {
+      localStorage.setItem("selectedProductId", product.id);
+      localStorage.setItem("selectedProductName", product.name);
+      window.location.href = "/review/create";
+    });
+    grid.append(card);
+  }
 }
 
 function filterProducts() {
@@ -98,35 +81,16 @@ function filterProducts() {
   const category = document.getElementById("categoryFilter").value;
   const sort = document.getElementById("sortFilter").value;
 
-  let filtered = allProducts.filter((p) => {
+  const filtered = allProducts.filter((p) => {
     const matchSearch =
-      p.name.toLowerCase().includes(search) ||
+      (p.name || "").toLowerCase().includes(search) ||
       (p.description && p.description.toLowerCase().includes(search));
-    const matchCategory = !category || p.productType === category;
-    return matchSearch && matchCategory;
+    return matchSearch && (!category || p.productType === category);
   });
 
   if (sort === "price-asc") filtered.sort((a, b) => a.unitPrice - b.unitPrice);
   else if (sort === "price-desc") filtered.sort((a, b) => b.unitPrice - a.unitPrice);
-  else if (sort === "name-asc") filtered.sort((a, b) => a.name.localeCompare(b.name));
+  else if (sort === "name-asc") filtered.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
 
   renderProducts(filtered);
-}
-
-function goToReview(productId) {
-  const product = allProducts.find((item) => item.id === productId);
-  localStorage.setItem("selectedProductId", productId);
-  localStorage.setItem("selectedProductName", product.name);
-  window.location.href = "/review/create";
-}
-
-function logout() {
-  localStorage.clear();
-  window.location.href = "/auth/login";
-}
-
-function showError(msg) {
-  const el = document.getElementById("message");
-  el.textContent = msg;
-  el.className = "message error";
 }

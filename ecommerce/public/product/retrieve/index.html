@@ -18,21 +18,29 @@
       <span class="nav-welcome">Welcome, <strong id="navUsername">User</strong></span>
       <a href="/review/retrieve/all" class="nav-link">My Reviews</a>
       <a href="/review/create" class="nav-link">Write a Review</a>
-      <button class="btn-logout" onclick="logout()">Logout</button>
+      <button class="btn-logout" id="logout">Logout</button>
     </div>
   </nav>
 
   <!-- Page Header -->
   <div class="page-header">
     <div class="page-header-inner">
-      <h1>Our Products</h1>
-      <p>Discover our range of premium stainless steel bottles</p>
+      <h1 id="pageTitle">Our Products</h1>
+      <p id="pageDescription">Discover our range of premium stainless steel bottles</p>
     </div>
   </div>
 
   <!-- Main Content -->
   <main class="main-content">
+    <div id="message" class="message hidden" role="status"></div>
+    <section id="productDetail" hidden>
+      <a href="/product/retrieve/">Back to all products</a>
+      <p id="productInfo"></p>
+      <h2>Product reviews</h2>
+      <div id="reviews"></div>
+    </section>
 
+    <div id="catalog">
     <!-- Search & Filter Bar -->
     <div class="filter-bar">
       <input type="text" id="searchInput" placeholder="🔍  Search products..." class="search-input" oninput="filterProducts()"/>
@@ -65,9 +73,6 @@
       <span id="productCount">Loading products...</span>
     </div>
 
-    <!-- Message -->
-    <div id="message" class="message hidden"></div>
-
     <!-- Product Grid -->
     <div class="product-grid" id="productGrid">
       <!-- Skeleton loaders -->
@@ -78,6 +83,27 @@
       <div class="product-card skeleton"></div>
       <div class="product-card skeleton"></div>
     </div>
+    </div>
+
+    <template id="productCard">
+      <article class="product-card">
+        <div class="product-image-wrapper">
+          <div class="product-image-placeholder" aria-hidden="true">🍶</div>
+          <span class="product-type-badge"></span>
+        </div>
+        <div class="product-body">
+          <h2 class="product-name"></h2>
+          <p class="product-description"></p>
+          <p class="product-country"></p>
+          <div class="product-meta">
+            <span class="product-price"></span>
+            <span class="product-stock"></span>
+          </div>
+          <a class="view-product">View product and reviews</a>
+          <button class="btn-review" type="button">✍️ Write a Review</button>
+        </div>
+      </article>
+    </template>
 
   </main>
 
@@ -85,6 +111,8 @@
     <p>© 2025 HydroMax Shop · ST0525 Database Systems CA1</p>
   </footer>
 
+  <script src="/review/common.js"></script>
+  <script src="/product/retrieve/comments.js"></script>
   <script src="/product/retrieve/script.js"></script>
 </body>
 </html>
