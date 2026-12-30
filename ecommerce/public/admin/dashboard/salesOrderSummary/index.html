@@ -59,7 +59,7 @@
           <p class="page-subtitle">Filter, sort and analyse sales data across all orders</p>
         </div>
         <div class="title-actions">
-          <button class="btn-export" onclick="exportCSV()">⬇ Export CSV</button>
+          <button id="exportButton" class="btn-export" onclick="exportCSV()" disabled>⬇ Export CSV</button>
         </div>
       </div>
 
@@ -96,40 +96,42 @@
       </div>
 
       <!-- Filter Panel -->
-      <div class="filter-panel">
+      <form id="summaryFilters" class="filter-panel">
         <div class="filter-panel-header">
           <h2 class="filter-panel-title">
             <span>🔍</span> Filter &amp; Sort
           </h2>
-          <button class="btn-reset" onclick="resetFilters()">↺ Reset Filters</button>
+          <button type="button" class="btn-reset" onclick="resetFilters()">↺ Reset Filters</button>
         </div>
 
         <div class="filter-grid">
 
           <!-- Start Date -->
           <div class="filter-group">
-            <label class="filter-label">Start Date</label>
+            <label for="startDate" class="filter-label">Start Date</label>
             <input
               type="date"
               id="startDate"
+              name="startDate"
               class="filter-input"
             />
           </div>
 
           <!-- End Date -->
           <div class="filter-group">
-            <label class="filter-label">End Date</label>
+            <label for="endDate" class="filter-label">End Date</label>
             <input
               type="date"
               id="endDate"
+              name="endDate"
               class="filter-input"
             />
           </div>
 
           <!-- Product Category -->
           <div class="filter-group">
-            <label class="filter-label">Product Category</label>
-            <select id="productCategory" class="filter-input">
+            <label for="productCategory" class="filter-label">Product Category</label>
+            <select id="productCategory" name="productType" class="filter-input">
               <option value="">All Categories</option>
               <option value="Classic Bottle">Classic Bottle</option>
               <option value="Insulated Bottle">Insulated Bottle</option>
@@ -147,12 +149,28 @@
             </select>
           </div>
 
+          <div class="filter-group">
+            <label for="groupBy" class="filter-label">Group By</label>
+            <select id="groupBy" name="groupBy" class="filter-input">
+              <option value="all">Overall</option>
+              <option value="product">Product</option>
+              <option value="product_type">Product Category</option>
+              <option value="gender">Gender</option>
+              <option value="age_group">Age Group</option>
+              <option value="order_date">Order Date</option>
+              <option value="customer_name">Customer Name</option>
+              <option value="status">Order Status</option>
+            </select>
+          </div>
+
           <!-- Sort By -->
           <div class="filter-group">
-            <label class="filter-label">Sort By</label>
-            <select id="sortBy" class="filter-input">
+            <label for="sortBy" class="filter-label">Sort By</label>
+            <select id="sortBy" name="sortBy" class="filter-input">
               <option value="order_date">Order Date (Latest First)</option>
-              <option value="total_amount">Total Amount (Highest First)</option>
+              <option value="total_spending">Total Spending (Highest First)</option>
+              <option value="total_quantity_sold">Quantity Sold (Highest First)</option>
+              <option value="number_of_orders">Number of Orders (Highest First)</option>
               <option value="customer_name">Customer Name (A–Z)</option>
               <option value="status">Status</option>
             </select>
@@ -160,18 +178,31 @@
 
           <!-- Gender (bonus filter) -->
           <div class="filter-group">
-            <label class="filter-label">Gender</label>
-            <select id="genderFilter" class="filter-input">
+            <label for="genderFilter" class="filter-label">Gender</label>
+            <select id="genderFilter" name="gender" class="filter-input">
               <option value="">All Genders</option>
               <option value="M">Male</option>
               <option value="F">Female</option>
             </select>
           </div>
 
+          <div class="filter-group">
+            <label for="ageGroup" class="filter-label">Age Group</label>
+            <select id="ageGroup" name="ageGroup" class="filter-input">
+              <option value="">All Ages</option>
+              <option>Under 18</option>
+              <option>18-24</option>
+              <option>25-34</option>
+              <option>35-44</option>
+              <option>45-54</option>
+              <option>55+</option>
+            </select>
+          </div>
+
           <!-- Status Filter -->
           <div class="filter-group">
-            <label class="filter-label">Order Status</label>
-            <select id="statusFilter" class="filter-input">
+            <label for="statusFilter" class="filter-label">Order Status</label>
+            <select id="statusFilter" name="status" class="filter-input">
               <option value="">All Statuses</option>
               <option value="COMPLETED">Completed</option>
               <option value="PACKING">Packing</option>
@@ -183,14 +214,14 @@
 
         <!-- Search Button -->
         <div class="filter-actions">
-          <button class="btn-search" onclick="loadSummary()">
+          <button type="submit" class="btn-search">
             🔍 Search
           </button>
         </div>
-      </div>
+      </form>
 
       <!-- Message -->
-      <div id="message" class="message hidden"></div>
+      <div id="message" class="message hidden" role="alert"></div>
 
       <!-- Results Table -->
       <div class="table-panel">
@@ -203,21 +234,18 @@
           <table class="data-table" id="summaryTable">
             <thead>
               <tr>
-                <th>Order ID</th>
-                <th>Order Date</th>
-                <th>Customer Name</th>
-                <th>Gender</th>
-                <th>Product Name</th>
-                <th>Category</th>
-                <th>Qty</th>
-                <th>Unit Price</th>
-                <th>Total Amount</th>
-                <th>Status</th>
+                <th>Group Value</th>
+                <th>Latest Order Date</th>
+                <th>Total Quantity Sold</th>
+                <th>Number of Orders</th>
+                <th>Number of Customers</th>
+                <th>Total Spending</th>
+                <th>Average Order Value</th>
               </tr>
             </thead>
             <tbody id="summaryTableBody">
               <tr>
-                <td colspan="10" class="table-placeholder">
+                <td colspan="7" class="table-placeholder">
                   <div class="placeholder-content">
                     <div class="placeholder-icon">📊</div>
                     <p>Use the filters above and click <strong>Search</strong> to load data.</p>
