@@ -1,8 +1,8 @@
-const { getSaleOrderSummary } = require("../models/salesOrderSummaryModel");
+const { getSaleOrderSummary, getSaleOrderDetails } = require("../models/salesOrderSummaryModel");
 
 const parameters = ["startDate", "endDate", "productType", "gender", "status", "ageGroup", "groupBy", "sortBy"];
 
-async function getSummary(req, res, next) {
+function readFilters(req, res, next) {
   const filters = {};
   for (const [key, value] of Object.entries(req.query)) {
     if (!parameters.includes(key) || typeof value !== "string") {
@@ -23,12 +23,41 @@ async function getSummary(req, res, next) {
     return res.status(400).json({ success: false, message: "Choose a valid order status." });
   }
 
+  res.locals.filters = filters;
+  next();
+}
+
+async function getSummary(req, res, next) {
+  const filters = res.locals.filters;
   try {
     const rows = await getSaleOrderSummary(filters);
     // Orders and customers can appear in several groups. Ask SQL for their overall totals.
     const totals = !filters.groupBy || filters.groupBy === "all" ? rows[0] :
       (await getSaleOrderSummary({ ...filters, groupBy: "all", sortBy: "order_date" }))[0];
     res.set("Cache-Control", "no-store").json({ success: true, data: rows, totals });
+  } catch (err) {
+    next(err);
+  }
+}
+
+function csvText(value) {
+  let text = value ?? "";
+  if (/^\s*[=+@-]/.test(text)) text = "'" + text;
+  return '"' + text.replace(/"/g, '""') + '"';
+}
+
+async function exportOrderDetails(req, res, next) {
+  try {
+    const rows = await getSaleOrderDetails(res.locals.filters);
+    const lines = ["ORDER ID,ORDER DATE,CUSTOMER NAME,GENDER,PRODUCT NAME,CATEGORY,QTY,UNIT PRICE,TOTAL AMOUNT,STATUS"];
+    for (const row of rows) {
+      lines.push([
+        "#" + row.orderId, csvText(row.orderDate), csvText(row.customerName), csvText(row.gender),
+        csvText(row.productName), csvText(row.category), row.qty, row.unitPrice, row.totalAmount, csvText(row.status),
+      ].join(","));
+    }
+    res.set("Cache-Control", "no-store").attachment("sales-order-details.csv")
+      .type("text/csv").send("\uFEFF" + lines.join("\r\n"));
   } catch (err) {
     next(err);
   }
@@ -46,4 +75,4 @@ function handleSummaryError(err, req, res, next) {
   res.status(500).json({ success: false, message: "Unable to load the sales order summary." });
 }
 
-module.exports = { getSummary, handleSummaryError };
+module.exports = { readFilters, getSummary, exportOrderDetails, handleSummaryError };

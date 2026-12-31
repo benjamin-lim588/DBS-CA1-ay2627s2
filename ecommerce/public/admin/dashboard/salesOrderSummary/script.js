@@ -1,8 +1,10 @@
 const form = document.getElementById("summaryFilters");
 const table = document.getElementById("summaryTable");
 const exportButton = document.getElementById("exportButton");
+const exportDetailsButton = document.getElementById("exportDetailsButton");
 const message = document.getElementById("message");
 let activeRequest;
+let appliedParams;
 
 document.addEventListener("DOMContentLoaded", () => {
   if (!localStorage.getItem("token") || localStorage.getItem("role") !== "1") {
@@ -62,6 +64,7 @@ async function loadSummary(event) {
       showPlaceholder("No orders match these filters.", "0 results");
     } else {
       renderTable(result.data);
+      appliedParams = params;
     }
   } catch (error) {
     if (request.signal.aborted) return;
@@ -82,6 +85,8 @@ function showPlaceholder(text, count) {
   cell.textContent = text;
   document.getElementById("resultCount").textContent = count;
   exportButton.disabled = true;
+  exportDetailsButton.disabled = true;
+  appliedParams = null;
 }
 
 function money(value) {
@@ -100,6 +105,7 @@ function renderTable(rows) {
   }
   document.getElementById("resultCount").textContent = `${rows.length} group${rows.length === 1 ? "" : "s"}`;
   exportButton.disabled = rows.length === 0;
+  exportDetailsButton.disabled = rows.length === 0;
 }
 
 function updateStatCards(totals) {
@@ -118,9 +124,39 @@ function exportCSV() {
     return '"' + value.replace(/"/g, '""') + '"';
   }).join(","));
   const blob = new Blob(["\uFEFF", lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+  downloadCSV(blob, "sales-order-summary.csv");
+}
+
+async function exportOrderDetails() {
+  if (exportDetailsButton.disabled || !appliedParams) return;
+  const { signal } = activeRequest;
+  exportDetailsButton.disabled = true;
+  message.className = "message hidden";
+  try {
+    const response = await fetch(`/api/admin/dashboard/salesOrderSummary/details.csv?${appliedParams}`, {
+      headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+      signal,
+    });
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.message || "Unable to export order details.");
+    }
+    const blob = await response.blob();
+    if (!signal.aborted) downloadCSV(blob, "sales-order-details.csv");
+  } catch (error) {
+    if (signal.aborted) return;
+    message.textContent = error instanceof TypeError || error instanceof SyntaxError
+      ? "Unable to reach the order details service. Please try again." : error.message;
+    message.className = "message error";
+  } finally {
+    if (!signal.aborted) exportDetailsButton.disabled = false;
+  }
+}
+
+function downloadCSV(blob, filename) {
   const link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
-  link.download = "sales-order-summary.csv";
+  link.download = filename;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }

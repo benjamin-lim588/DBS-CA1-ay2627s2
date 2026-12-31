@@ -11,4 +11,15 @@ async function getSaleOrderSummary({
   return result.rows;
 }
 
-module.exports = { getSaleOrderSummary };
+async function getSaleOrderDetails({
+  startDate = null, endDate = null, productType = null, gender = null,
+  status = null, ageGroup = null, sortBy = "order_date",
+}) {
+  const result = await query(
+    "SELECT * FROM public.get_sale_order_details($1, $2, $3, $4, $5, $6, $7)",
+    [startDate, endDate, productType, gender, status, ageGroup, sortBy]
+  );
+  return result.rows;
+}
+
+module.exports = { getSaleOrderSummary, getSaleOrderDetails };
