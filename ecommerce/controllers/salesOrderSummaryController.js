@@ -42,28 +42,6 @@ async function getSummary(req, res, next) {
   }
 }
 
-function csvText(value) {
-  let text = value ?? "";
-  if (/^\s*[=+@-]/.test(text)) text = "'" + text;
-  return '"' + text.replace(/"/g, '""') + '"';
-}
-
-async function exportOrderDetails(req, res, next) {
-  try {
-    const rows = await getSaleOrderDetails(res.locals.filters);
-    const lines = ["ORDER ID,ORDER DATE,CUSTOMER NAME,GENDER,PRODUCT NAME,CATEGORY,QTY,UNIT PRICE,TOTAL AMOUNT,STATUS"];
-    for (const row of rows) {
-      lines.push([
-        "#" + row.orderId, csvText(row.orderDate), csvText(row.customerName), csvText(row.gender),
-        csvText(row.productName), csvText(row.category), row.qty, row.unitPrice, row.totalAmount, csvText(row.status),
-      ].join(","));
-    }
-    res.set("Cache-Control", "no-store").attachment("sales-order-details.csv")
-      .type("text/csv").send("\uFEFF" + lines.join("\r\n"));
-  } catch (err) {
-    next(err);
-  }
-}
 
 function handleSummaryError(err, req, res, next) {
   if (res.headersSent) return next(err);
@@ -77,4 +55,4 @@ function handleSummaryError(err, req, res, next) {
   res.status(500).json({ success: false, message: "Unable to load the sales order summary." });
 }
 
-module.exports = { readFilters, getSummary, exportOrderDetails, handleSummaryError };
+module.exports = { readFilters, getSummary, handleSummaryError };
