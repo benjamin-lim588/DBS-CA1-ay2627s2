@@ -59,8 +59,7 @@
           <p class="page-subtitle">Filter, sort and analyse sales data across all orders</p>
         </div>
         <div class="title-actions">
-          <button id="exportButton" class="btn-export" onclick="exportCSV()" disabled>⬇ Export Summary CSV</button>
-          <button id="exportDetailsButton" class="btn-export" onclick="exportOrderDetails()" disabled>⬇ Export Order Details CSV</button>
+          <button id="exportButton" class="btn-export" onclick="exportCSV()" disabled><span aria-hidden="true">⬇</span> Export CSV</button>
         </div>
       </div>
 
@@ -153,6 +152,7 @@
           <div class="filter-group">
             <label for="groupBy" class="filter-label">Group By</label>
             <select id="groupBy" name="groupBy" class="filter-input">
+              <option value="order_details" selected>Order Details</option>
               <option value="all">Overall</option>
               <option value="product">Product</option>
               <option value="product_type">Product Category</option>
@@ -234,26 +234,9 @@
         <div class="table-wrapper">
           <table class="data-table" id="summaryTable">
             <thead>
-              <tr>
-                <th>Group Value</th>
-                <th>Latest Order Date</th>
-                <th>Total Quantity Sold</th>
-                <th>Number of Orders</th>
-                <th>Number of Customers</th>
-                <th>Total Spending</th>
-                <th>Average Order Value</th>
-              </tr>
+              <tr></tr>
             </thead>
-            <tbody id="summaryTableBody">
-              <tr>
-                <td colspan="7" class="table-placeholder">
-                  <div class="placeholder-content">
-                    <div class="placeholder-icon">📊</div>
-                    <p>Use the filters above and click <strong>Search</strong> to load data.</p>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
+            <tbody id="summaryTableBody"></tbody>
           </table>
         </div>
       </div>

@@ -1,10 +1,29 @@
 const form = document.getElementById("summaryFilters");
 const table = document.getElementById("summaryTable");
 const exportButton = document.getElementById("exportButton");
-const exportDetailsButton = document.getElementById("exportDetailsButton");
 const message = document.getElementById("message");
 let activeRequest;
-let appliedParams;
+const detailColumns = [
+  { label: "Order ID", key: "orderId", format: id => "#" + id },
+  { label: "Order Date", key: "orderDate" },
+  { label: "Customer Name", key: "customerName" },
+  { label: "Gender", key: "gender" },
+  { label: "Product Name", key: "productName" },
+  { label: "Category", key: "category" },
+  { label: "Qty", key: "qty" },
+  { label: "Unit Price", key: "unitPrice", currency: true, format: twoDecimals },
+  { label: "Total Amount", key: "totalAmount", currency: true, format: twoDecimals },
+  { label: "Status", key: "status" },
+];
+
+const summaryColumns = [
+  { label: "Latest Order Date", key: "latestOrderDatetime", format: date => date ? new Date(date).toLocaleDateString("en-SG") : "–" },
+  { label: "Total Quantity Sold", key: "totalQuantitySold" },
+  { label: "Number of Orders", key: "numberOfOrders" },
+  { label: "Number of Customers", key: "numberOfCustomers" },
+  { label: "Total Spending", key: "totalSpending", currency: true, format: twoDecimals },
+  { label: "Average Order Value", key: "averageOrderValue", currency: true, format: twoDecimals },
+];
 
 document.addEventListener("DOMContentLoaded", () => {
   if (!localStorage.getItem("token") || localStorage.getItem("role") !== "1") {
@@ -20,7 +39,8 @@ document.addEventListener("DOMContentLoaded", () => {
 function updateSortOptions() {
   const { groupBy, sortBy } = form.elements;
   for (const option of sortBy.options) {
-    option.disabled = ["customer_name", "status"].includes(option.value) && option.value !== groupBy.value;
+    option.disabled = groupBy.value !== "order_details" &&
+      ["customer_name", "status"].includes(option.value) && option.value !== groupBy.value;
   }
   if (sortBy.selectedOptions[0].disabled) sortBy.value = "order_date";
 }
@@ -29,6 +49,7 @@ function resetFilters() {
   activeRequest?.abort();
   form.reset();
   updateSortOptions();
+  setTableColumns();
   message.className = "message hidden";
   updateStatCards(null);
   showPlaceholder("Use the filters above and click Search to load data.", "No data loaded");
@@ -43,6 +64,7 @@ async function loadSummary(event) {
   for (const [key, value] of new FormData(form)) {
     if (value) params.set(key, value);
   }
+  const columns = setTableColumns();
   message.className = "message hidden";
   updateStatCards(null);
   showPlaceholder("Loading summary…", "Loading…");
@@ -60,11 +82,10 @@ async function loadSummary(event) {
       throw new Error(result.message || "Unable to load the sales order summary.");
     }
     updateStatCards(result.totals);
-    if (String(result.totals.numberOfOrders) === "0") {
+    if (!result.data.length || (params.get("groupBy") === "all" && String(result.totals.numberOfOrders) === "0")) {
       showPlaceholder("No orders match these filters.", "0 results");
     } else {
-      renderTable(result.data);
-      appliedParams = params;
+      renderTable(result.data, columns);
     }
   } catch (error) {
     if (request.signal.aborted) return;
@@ -85,27 +106,55 @@ function showPlaceholder(text, count) {
   cell.textContent = text;
   document.getElementById("resultCount").textContent = count;
   exportButton.disabled = true;
-  exportDetailsButton.disabled = true;
-  appliedParams = null;
+}
+
+function twoDecimals(value) {
+  return Number(value).toFixed(2);
 }
 
 function money(value) {
-  return `S$${Number(value).toFixed(2)}`;
+  return `S$${twoDecimals(value)}`;
 }
 
-function renderTable(rows) {
+function setTableColumns() {
+  const groupBy = form.elements.groupBy;
+  const columns = groupBy.value === "order_details" ? detailColumns : [
+    { label: groupBy.value === "all" ? "Group Value" : groupBy.selectedOptions[0].textContent,
+      key: "groupValue", format: value => value ?? "Unspecified" },
+    ...summaryColumns,
+  ];
+  const header = table.tHead.rows[0];
+  header.replaceChildren();
+  for (const column of columns) {
+    const th = document.createElement("th");
+    th.scope = "col";
+    th.textContent = column.label.toUpperCase();
+    header.append(th);
+  }
+  table.dataset.groupBy = groupBy.value;
+  return columns;
+}
+
+function renderTable(rows, columns) {
   const body = table.tBodies[0];
   body.replaceChildren();
   for (const row of rows) {
     const tr = body.insertRow();
-    const date = row.latestOrderDatetime ? new Date(row.latestOrderDatetime).toLocaleDateString("en-SG") : "–";
-    const values = [row.groupValue ?? "Unspecified", date, row.totalQuantitySold, row.numberOfOrders,
-      row.numberOfCustomers, money(row.totalSpending), money(row.averageOrderValue)];
-    for (const value of values) tr.insertCell().textContent = value;
+    for (const column of columns) {
+      const raw = row[column.key];
+      const value = column.format ? column.format(raw) : raw ?? "";
+      const cell = tr.insertCell();
+      if (column.currency) {
+        cell.dataset.csvValue = value;
+        cell.textContent = "S$" + value;
+      } else {
+        cell.textContent = value;
+      }
+    }
   }
-  document.getElementById("resultCount").textContent = `${rows.length} group${rows.length === 1 ? "" : "s"}`;
+  const unit = columns === detailColumns ? "record" : "group";
+  document.getElementById("resultCount").textContent = `${rows.length} ${unit}${rows.length === 1 ? "" : "s"}`;
   exportButton.disabled = rows.length === 0;
-  exportDetailsButton.disabled = rows.length === 0;
 }
 
 function updateStatCards(totals) {
@@ -115,42 +164,18 @@ function updateStatCards(totals) {
   document.getElementById("statAvgOrder").textContent = totals ? money(totals.averageOrderValue) : "–";
 }
 
-function exportCSV() {
-  if (exportButton.disabled) return;
-  const lines = Array.from(table.rows, row => Array.from(row.cells, cell => {
-    let value = cell.textContent;
-    // Keep names beginning with spreadsheet formula characters as text.
-    if (/^\s*[=+@-]/.test(value)) value = "'" + value;
-    return '"' + value.replace(/"/g, '""') + '"';
-  }).join(","));
-  const blob = new Blob(["\uFEFF", lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
-  downloadCSV(blob, "sales-order-summary.csv");
+function csvCell(cell) {
+  let value = cell.dataset.csvValue ?? cell.textContent;
+  if (/^-?\d+(\.\d+)?$/.test(value)) return value;
+  if (/^\s*[=+@-]/.test(value)) value = "'" + value;
+  return '"' + value.replace(/"/g, '""') + '"';
 }
 
-async function exportOrderDetails() {
-  if (exportDetailsButton.disabled || !appliedParams) return;
-  const { signal } = activeRequest;
-  exportDetailsButton.disabled = true;
-  message.className = "message hidden";
-  try {
-    const response = await fetch(`/api/admin/dashboard/salesOrderSummary/details.csv?${appliedParams}`, {
-      headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
-      signal,
-    });
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.message || "Unable to export order details.");
-    }
-    const blob = await response.blob();
-    if (!signal.aborted) downloadCSV(blob, "sales-order-details.csv");
-  } catch (error) {
-    if (signal.aborted) return;
-    message.textContent = error instanceof TypeError || error instanceof SyntaxError
-      ? "Unable to reach the order details service. Please try again." : error.message;
-    message.className = "message error";
-  } finally {
-    if (!signal.aborted) exportDetailsButton.disabled = false;
-  }
+function exportCSV() {
+  if (exportButton.disabled) return;
+  const lines = Array.from(table.rows, row => Array.from(row.cells, csvCell).join(","));
+  const blob = new Blob(["\uFEFF", lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+  downloadCSV(blob, table.dataset.groupBy === "order_details" ? "sales-order-details.csv" : "sales-order-summary.csv");
 }
 
 function downloadCSV(blob, filename) {

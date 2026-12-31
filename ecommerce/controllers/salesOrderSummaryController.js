@@ -30,7 +30,9 @@ function readFilters(req, res, next) {
 async function getSummary(req, res, next) {
   const filters = res.locals.filters;
   try {
-    const rows = await getSaleOrderSummary(filters);
+    const rows = filters.groupBy === "order_details"
+      ? await getSaleOrderDetails(filters)
+      : await getSaleOrderSummary(filters);
     // Orders and customers can appear in several groups. Ask SQL for their overall totals.
     const totals = !filters.groupBy || filters.groupBy === "all" ? rows[0] :
       (await getSaleOrderSummary({ ...filters, groupBy: "all", sortBy: "order_date" }))[0];
